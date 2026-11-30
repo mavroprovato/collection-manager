@@ -167,8 +167,8 @@ class Database:
 
         # Populate track with ID3 information
         logging.info(f"Reading file information for {file_path}")
-        from collectionmanager.services.trackinfo import TrackInfo
-        track_info = TrackInfo.from_file(file_path)
+        from collectionmanager.services.fileinfo import FileInfo
+        track_info = FileInfo.from_file(file_path)
 
         # Add album artist information
         album_artist = None

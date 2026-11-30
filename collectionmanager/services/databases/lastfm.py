@@ -2,9 +2,7 @@
 """
 import logging
 
-import requests
-
-from collectionmanager.services.databases import base
+from . import base
 
 logger = logging.getLogger(__name__)
 
@@ -23,27 +21,10 @@ class LastFmService(base.BaseService):
         super().__init__()
         self._api_key = api_key
 
-    def fetch_album_art(self, artist: str, album: str) -> bytes | None:
-        """Fetch album art.
-
-        :param artist: The artist name.
-        :param album: The album name.
-        :return: The album art if found.
-        """
-        # Make the request for the album info
-        response = requests.get(self.API_ROOT, params={
-            'method': 'album.getinfo', 'api_key': self._api_key, 'artist': artist, 'album': album, 'format': 'json'
-        })
-        if response.status_code == 404:
-            return None
-        response.raise_for_status()
-
-        # Get the album art if it exists
-        data = response.json()
-        if 'album' in data:
-            url = data['album']['image'][-1]['#text']
-
-            if url:
-                return self.fetch_image_from_url(url)
-
+    def album_art(self, artist: str, album: str) -> bytes | None:
+        #TODO implement
         return None
+
+    def genres(self, artist: str, album: str) -> list[str]:
+        # TODO implement
+        return []

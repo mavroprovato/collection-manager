@@ -6,7 +6,7 @@ import logging
 
 import requests
 
-from collectionmanager.services.databases import base
+from . import base
 
 logger = logging.getLogger(__name__)
 

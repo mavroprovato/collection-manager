@@ -1,11 +1,10 @@
 import argparse
-import itertools
 import logging
 import pathlib
 import re
 import sys
 
-from collectionmanager.services import trackinfo
+from collectionmanager import services
 
 # Logger for this module
 logger = logging.getLogger(__name__)
@@ -52,19 +51,21 @@ def replace_unsafe_chars(string: str) -> str:
     return UNSAFE_CHARACTERS.sub(UNSAFE_CHARACTERS_REPLACE, string)
 
 
-def check_file(scan_dir: pathlib.Path, file: pathlib.Path, check_album_art: bool = True):
+def check_file(scan_dir: pathlib.Path, file: pathlib.Path):
     """Check if the file contains usafe characters.
 
     :param scan_dir: The scan directory.
     :param file: The file to check.
-    :param check_album_art: Set to true to check for album art existence.
     """
     logger.info("Checking file '%s", file)
     for part in file.relative_to(scan_dir).parts:
         if UNSAFE_CHARACTERS.findall(part):
             logger.warning(f"'%s' contains unsafe file name characters", file)
     # Parse track information
-    track_info = trackinfo.TrackInfo.from_file(pathlib.Path(file))
+    track_info = services.fileinfo.FileInfo.from_file(pathlib.Path(file))
+    if track_info is None:
+        logger.warning("Track info is missing for file %s", file)
+        return
 
     # Check track artist
     if not track_info.artist:
@@ -93,7 +94,7 @@ def check_file(scan_dir: pathlib.Path, file: pathlib.Path, check_album_art: bool
         logger.warning("Track title info capitalization is wrong for file '%s': %s", file, track_info.title)
 
     # Check album art
-    if check_album_art and not track_info.album_art:
+    if not track_info.album_art:
         logger.warning("Album art is missing for file '%s", file)
 
     # Check naming conventions
@@ -145,12 +146,11 @@ def main():
     # Parse arguments
     parser = argparse.ArgumentParser()
     parser.add_argument("scan_dir", help="The directory to scan for files")
-    parser.add_argument("--check-album-art", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
 
     scan_dir = pathlib.Path(args.scan_dir)
-    for file in itertools.chain(scan_dir.rglob('*.flac'), scan_dir.rglob('*.mp3')):
-        check_file(scan_dir=scan_dir, file=file, check_album_art=args.check_album_art)
+    for file in services.directoryscanner.DirectoryScanner(scan_dir):
+        check_file(scan_dir=scan_dir, file=file)
 
 
 if __name__ == '__main__':

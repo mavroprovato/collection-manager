@@ -11,7 +11,6 @@ import mutagen.id3
 import mutagen.flac
 
 from collectionmanager import services
-from collectionmanager.services import FileType
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +27,7 @@ def clear_album_art(input_dir: str, force: bool = False):
             logging.info("Clearing album art for all files in %s", input_dir)
             scan_dir = pathlib.Path(input_dir)
             for file_path in itertools.chain(scan_dir.rglob('*.flac'), scan_dir.rglob('*.mp3')):
-                track_info = services.TrackInfo.from_file(file_path)
+                track_info = services.FileInfo.from_file(file_path)
                 if track_info.album_art:
                     logger.info("Clearing album art from file %s", file_path)
                     if track_info.type == FileType.MP3:
@@ -48,7 +47,7 @@ def fetch_album_art(input_dir: str, service, force: bool = False):
     logging.info("Fetching album art for all files in %s", input_dir)
     input_dir_path = pathlib.Path(input_dir)
     for file_path in itertools.chain(input_dir_path.rglob('*.flac'), input_dir_path.rglob('*.mp3')):
-        track_info = services.TrackInfo.from_file(file_path)
+        track_info = services.FileInfo.from_file(file_path)
         if not track_info.album_art or force:
             logging.info("Fetching album art for file %s", file_path)
             artist = track_info.album_artist if track_info.album_artist else track_info.artist
@@ -82,7 +81,7 @@ def export_album_art(input_dir: str, service, output_dir: str, force: bool = Fal
     """
     logging.info("Exporting album art for all files in %s to directory %s", input_dir, output_dir)
     for file_path in pathlib.Path(input_dir).glob('**/*.mp3'):
-        track_info = services.TrackInfo(str(file_path))
+        track_info = services.FileInfo(str(file_path))
         art_output_dir = pathlib.Path(output_dir) / track_info.album_artist / track_info.album
         album_art_file = art_output_dir / "AlbumArt.jpg"
         if not album_art_file.exists() or force:

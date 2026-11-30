@@ -23,7 +23,7 @@ def clear_album_genre(input_dir: str, force: bool = False):
         if response == 'y':
             logging.info("Clearing album genre for all files in %s", input_dir)
             for file_path in pathlib.Path(input_dir).glob('**/*.mp3'):
-                track_info = services.TrackInfo(str(file_path))
+                track_info = services.FileInfo(str(file_path))
                 if 'TCON' in track_info.file_info:
                     logger.info("Clearing album genre from file %s", file_path)
                     track_info.file_info.pop('TCON')
@@ -39,7 +39,7 @@ def fetch_album_genre(input_dir: str, service, force: bool = False):
     """
     logging.info("Fetching album genre for all files in %s", input_dir)
     for file_path in pathlib.Path(input_dir).glob('**/*.mp3'):
-        track_info = services.TrackInfo(str(file_path))
+        track_info = services.FileInfo(str(file_path))
         if track_info.genre is None or force:
             genre = service.genre(track_info.album_artist, track_info.album)
             if genre:
@@ -57,7 +57,7 @@ def export_album_genre(input_dir: str, service, force: bool = False):
     """
     logging.info("Fetching genre for all files in %s", input_dir)
     for file_path in pathlib.Path(input_dir).glob('**/*.mp3'):
-        track_info = services.TrackInfo(str(file_path))
+        track_info = services.FileInfo(str(file_path))
         if track_info.genre is None or force:
             genre = service.genre(track_info.album_artist, track_info.album)
             if genre:
