@@ -28,7 +28,7 @@ COMPILATION_FILE_NAME_PATTERN = re.compile(
     r'(?P<disk_number>[0-9]?)-?(?P<track_number>[0-9]{2})\. (?P<artist>.+?) - (?P<title>.+).(?P<type>mp3|flac)')
 
 
-def check_capitalisation(name: str) -> bool:
+def check_capitalisation(name: str | None) -> bool:
     """Check if the first letter of every word is a capital letter.
 
     :param name: The name to check.
@@ -42,99 +42,112 @@ def check_capitalisation(name: str) -> bool:
     return True
 
 
-def replace_unsafe_chars(string: str) -> str:
+def replace_unsafe_chars(string: str | None) -> str | None:
     """Replace unsafe characters in a string.
 
     :param string: The string.
     :return: The string after replacements.
     """
-    return UNSAFE_CHARACTERS.sub(UNSAFE_CHARACTERS_REPLACE, string)
+    if string:
+        return UNSAFE_CHARACTERS.sub(UNSAFE_CHARACTERS_REPLACE, string)
+
+    return None
 
 
-def check_file(scan_dir: pathlib.Path, file: pathlib.Path):
+def check_file(scan_dir: pathlib.Path, info: services.fileinfo.FileInfo | None):
     """Check if the file contains usafe characters.
 
     :param scan_dir: The scan directory.
-    :param file: The file to check.
+    :param info: The file to check.
     """
-    logger.info("Checking file '%s", file)
-    for part in file.relative_to(scan_dir).parts:
-        if UNSAFE_CHARACTERS.findall(part):
-            logger.warning(f"'%s' contains unsafe file name characters", file)
     # Parse track information
-    track_info = services.fileinfo.FileInfo.from_file(pathlib.Path(file))
-    if track_info is None:
-        logger.warning("Track info is missing for file %s", file)
+    if info is None:
+        logger.warning("Track info is missing for file %s", info)
         return
 
+    logger.info("Checking file '%s", info.path)
+    for part in info.path.relative_to(scan_dir).parts:
+        if UNSAFE_CHARACTERS.findall(part):
+            logger.warning(f"'%s' contains unsafe file name characters", info.path)
+
     # Check track artist
-    if not track_info.artist:
-        logger.warning("Artist info is missing for file '%s", file)
-    elif not check_capitalisation(track_info.artist):
-        logger.warning("Artist info capitalization is wrong for file '%s': %s", file, track_info.artist)
+    if not info.artist:
+        logger.warning("Artist info is missing for file '%s", info.path)
+    elif not check_capitalisation(info.artist):
+        logger.warning("Artist info capitalization is wrong for file '%s': %s", info.path, info.artist)
+
+    # Check track album artist
+    if not info.album_artist:
+        logger.warning("Album artist info is missing for file '%s", info.path)
+    elif not check_capitalisation(info.album_artist):
+        logger.warning("Artist artist info capitalization is wrong for file '%s': %s", info.path, info.album_artist)
 
     # Check track album
-    if not track_info.album:
-        logger.warning("Track album info is missing for file '%s", file)
-    elif not check_capitalisation(track_info.album):
-        logger.warning("Track album info capitalization is wrong for file '%s': %s", file, track_info.album)
-
-    # Check track year
-    if not track_info.year:
-        logger.warning("Track year info is missing for file '%s", file)
-
-    # Check track number
-    if not track_info.number:
-        logger.warning("Track number info is missing for file '%s", file)
+    if not info.album:
+        logger.warning("Album info is missing for file '%s", info.path)
+    elif not check_capitalisation(info.album):
+        logger.warning("Album info capitalization is wrong for file '%s': %s", info.path, info.album)
 
     # Check track title
-    if not track_info.title:
-        logger.warning("Track title info is missing for file '%s", file)
-    elif not check_capitalisation(track_info.title):
-        logger.warning("Track title info capitalization is wrong for file '%s': %s", file, track_info.title)
+    if not info.title:
+        logger.warning("Title info is missing for file '%s", info.path)
+    elif not check_capitalisation(info.title):
+        logger.warning("Title info capitalization is wrong for file '%s': %s", info.path, info.title)
+
+    # Check track year
+    if not info.year:
+        logger.warning("Year info is missing for file '%s", info.path)
+
+    # Check disc number
+    if not info.disc_number:
+        logger.warning("Disc number info is missing for file '%s", info.path)
+
+    # Check track number
+    if not info.number:
+        logger.warning("Track number info is missing for file '%s", info.path)
 
     # Check album art
-    if not track_info.album_art:
-        logger.warning("Album art is missing for file '%s", file)
+    if not info.album_art:
+        logger.warning("Album art is missing for file '%s", info.path)
 
     # Check naming conventions
-    relative_file_name = str(file.relative_to(file.parent.parent.parent))
-    match = COMPILATION_FILE_NAME_PATTERN.match(relative_file_name) if track_info.compilation \
+    relative_file_name = str(info.path.relative_to(scan_dir))
+    match = COMPILATION_FILE_NAME_PATTERN.match(relative_file_name) if info.compilation \
         else FILE_NAME_PATTERN.match(relative_file_name)
     if match:
         # Check track year
-        if track_info.year and int(match.group('year')) != track_info.year:
+        if info.year and int(match.group('year')) != info.year:
             logger.warning("File name year does not match file info for file '%s', should be '%s', is '%s'",
-                           file, track_info.year, match.group('year'))
+                           info.path, info.year, match.group('year'))
         # Check track album
-        if track_info.album and match.group('album') != replace_unsafe_chars(track_info.album):
+        if info.album and match.group('album') != replace_unsafe_chars(info.album):
             logger.warning("File name album does not match file info for file '%s', should be '%s', is '%s'",
-                           file, replace_unsafe_chars(track_info.album), match.group('album'))
+                           info.path, replace_unsafe_chars(info.album), match.group('album'))
         # Check track artist
-        if track_info.artist and match.group('artist') != replace_unsafe_chars(track_info.artist):
+        if info.artist and match.group('artist') != replace_unsafe_chars(info.artist):
             logger.warning("File name artist does not match file info for file '%s', should be '%s', is '%s'",
-                           file, replace_unsafe_chars(track_info.artist), match.group('artist'))
+                           info.path, replace_unsafe_chars(info.artist), match.group('artist'))
         # Check disk number
         if match.group('disk_number'):
-            if not track_info.disk_number or int(match.group('disk_number')) != track_info.disk_number:
+            if not info.disc_number or int(match.group('disk_number')) != info.disc_number:
                 logger.warning("File name disk number does not match file info for file '%s', should be '%s', is '%s'",
-                               file, track_info.disk_number, match.group('disk_number'))
+                               info.path, info.disc_number, match.group('disk_number'))
         # Check track number
-        if track_info.number and int(match.group('track_number')) != track_info.number:
+        if info.number and int(match.group('track_number')) != info.number:
             logger.warning("File name track number does not match file info for file '%s', should be '%s', is '%s'",
-                           file, track_info.number, match.group('track_number'))
+                           info.path, info.number, match.group('track_number'))
         # Check track title
-        if track_info.title and match.group('title') != replace_unsafe_chars(track_info.title):
+        if info.title and match.group('title') != replace_unsafe_chars(info.title):
             logger.warning("File name title does not match file info for file '%s', should be '%s', is '%s'",
-                           file, replace_unsafe_chars(track_info.title), match.group('title'))
+                           info.path, replace_unsafe_chars(info.title), match.group('title'))
 
-        if track_info.compilation:
+        if info.compilation:
             # Check track album artist
-            if track_info.album_artist and match.group('album_artist') != replace_unsafe_chars(track_info.album_artist):
+            if info.album_artist and match.group('album_artist') != replace_unsafe_chars(info.album_artist):
                 logger.warning("File name artist does not match file info for file '%s', should be '%s', is '%s'",
-                               file, replace_unsafe_chars(track_info.album_artist), match.group('album_artist'))
+                               info.path, replace_unsafe_chars(info.album_artist), match.group('album_artist'))
     else:
-        logger.warning("File name '%s' does not match naming conventions", file)
+        logger.warning("File name '%s' does not match naming conventions", info.path)
 
 
 def main():
@@ -149,8 +162,8 @@ def main():
     args = parser.parse_args()
 
     scan_dir = pathlib.Path(args.scan_dir)
-    for file in services.directoryscanner.DirectoryScanner(scan_dir):
-        check_file(scan_dir=scan_dir, file=file)
+    for info in services.directoryscanner.DirectoryScanner(scan_dir):
+        check_file(scan_dir=scan_dir, info=info)
 
 
 if __name__ == '__main__':

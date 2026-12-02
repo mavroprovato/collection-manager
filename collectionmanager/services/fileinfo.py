@@ -10,6 +10,23 @@ import mutagen.flac
 from collectionmanager import enums
 
 
+def load(path: pathlib.Path | str) -> FileInfo | None:
+    """Loads the file info.
+
+    :param path: Path of the file to load.
+    :return: The file info.
+    """
+    path = pathlib.Path(path) if isinstance(path, str) else path
+    info = mutagen.File(path)
+
+    if isinstance(info, mutagen.mp3.MP3):
+        return Mp3FileInfo(path, info)
+    elif isinstance(info, mutagen.flac.FLAC):
+        return FlacFileInfo(path, info)
+    elif info is not None:
+        raise ValueError("Could not parse file info")
+
+
 @dataclasses.dataclass
 class AlbumArt:
     """Class holding album art information
@@ -18,91 +35,297 @@ class AlbumArt:
     data: bytes
 
 
-@dataclasses.dataclass
 class FileInfo:
-    """Class holding the track information
+    """Class holding album information
     """
-    type: enums.FileType | None = None
-    artist: str | None = None
-    album_artist: str | None = None
-    album: str | None = None
-    year: int | None = None
-    disk_number: int | None = None
-    title: str | None = None
-    number: int | None = None
-    compilation: bool | None = False
-    album_art: AlbumArt | None = None
-
-    @staticmethod
-    def from_file(file: str | pathlib.Path) -> FileInfo | None:
-        """Read the track information from a file.
-
-        :param file: The file.
-        :return: The track information
+    def __init__(self, path: pathlib.Path, info: mutagen.FileType):
+        """Initialize the file info.
         """
-        data = mutagen.File(file)
+        self.path = path
+        self._info = info
 
-        if isinstance(data, mutagen.mp3.MP3):
-            return FileInfo.parse_mp3_file(data)
-        elif isinstance(data, mutagen.flac.FLAC):
-            return FileInfo.parse_flac_file(data)
-        else:
-            raise ValueError("Unsupported file type")
+    @property
+    def type(self) -> enums.FileType:
+        """Return the file type
+        """
+        raise NotImplementedError
 
-    @staticmethod
-    def parse_mp3_file(data: mutagen.FileType) -> FileInfo:
-        info = FileInfo()
-        info.type = enums.FileType.MP3
-        info.artist = data['TPE1'][0] if 'TPE1' in data else None
-        info.album_artist = data['TPE2'][0] if 'TPE2' in data else None
-        info.album = data['TALB'][0] if 'TALB' in data else None
-        if 'TDRC' in data:
-            try:
-                info.year = int(str(data['TDRC'][0]))
-            except ValueError:
-                pass
-        if 'TPOS' in data:
-            try:
-                info.disk_number = int(str(data['TPOS'][0]))
-            except ValueError:
-                pass
-        if 'TRCK' in data:
-            try:
-                info.number = int(str(data['TRCK'][0]))
-            except ValueError:
-                pass
-        info.title = data['TIT2'][0] if 'TIT2' in data else None
-        if 'APIC:' in data:
-            info.album_art = AlbumArt(data['APIC:'].mime, data['APIC:'].data)
-        info.compilation = data['TCMP'][0] == '1' if 'TCMP' in data else False
+    @property
+    def artist(self) -> str | None:
+        """Return the artist for the track.
 
-        return info
+        :return: The artist for the track.
+        """
+        raise NotImplementedError
 
-    @staticmethod
-    def parse_flac_file(data: mutagen.FileType) -> FileInfo:
-        info = FileInfo()
-        info.type = enums.FileType.FLAC
-        info.artist = data['artist'][0] if 'artist' in data else None
-        info.album_artist = data['albumartist'][0] if 'albumartist' in data else None
-        info.album = data['album'][0] if 'album' in data else None
-        if 'date' in data:
-            try:
-                info.year = int(str(data['date'][0]))
-            except ValueError:
-                pass
-        if 'discnumber' in data:
-            try:
-                info.disk_number = int(str(data['discnumber'][0]))
-            except ValueError:
-                pass
-        if 'tracknumber' in data:
-            try:
-                info.number = int(str(data['tracknumber'][0]))
-            except ValueError:
-                pass
-        info.title = data['title'][0] if 'title' in data else None
-        if data.pictures:
-            info.album_art = AlbumArt(data.pictures[0].mime, data.pictures[0].data)
-        info.compilation = data['compilation'][0] == '1' if 'compilation' in data else False
+    @property
+    def album_artist(self) -> str | None:
+        """Return the album artist for the track.
 
-        return info
+        :return: The album artist for the track.
+        """
+        raise NotImplementedError
+
+    @property
+    def album(self) -> str | None:
+        """Return the album for the track.
+
+        :return: The album for the track.
+        """
+        raise NotImplementedError
+
+    @property
+    def title(self) -> str | None:
+        """Return the title for the track.
+
+        :return: The title for the track.
+        """
+        raise NotImplementedError
+
+    @property
+    def year(self) -> int | None:
+        """Return the year for the track.
+
+        :return: The year for the track.
+        """
+        raise NotImplementedError
+
+    @property
+    def disc_number(self) -> int | None:
+        """Return the disc number for the track.
+
+        :return: The disc number for the track.
+        """
+        raise NotImplementedError
+
+    @property
+    def number(self) -> int | None:
+        """Return the number for the track.
+
+        :return: The number for the track.
+        """
+        raise NotImplementedError
+
+    @property
+    def compilation(self) -> bool | None:
+        """Return true if the track belongs to a compilation album.
+
+        :return: true if the track belongs to a compilation album.
+        """
+        raise NotImplementedError
+
+    @property
+    def album_art(self) -> AlbumArt | None:
+        """Return the album art for the track.
+
+        :return: the album art for the track.
+        """
+        raise NotImplementedError
+
+
+class Mp3FileInfo(FileInfo):
+    """Class managing information about MP3 files
+    """
+    @property
+    def type(self) -> enums.FileType:
+        return enums.FileType.MP3
+
+    @property
+    def artist(self) -> str | None:
+        """Return the artist for the track.
+
+        :return: The artist for the track.
+        """
+        return self._info['TPE1'][0] if 'TPE1' in self._info else None
+
+    @property
+    def album_artist(self) -> str | None:
+        """Return the album artist for the track.
+
+        :return: The album artist for the track.
+        """
+        return self._info['TPE2'][0] if 'TPE2' in self._info else None
+
+    @property
+    def album(self) -> str | None:
+        """Return the album for the track.
+
+        :return: The album for the track.
+        """
+        raise self._info['TALB'][0] if 'TALB' in self._info else None
+
+    @property
+    def title(self) -> str | None:
+        """Return the title for the track.
+
+        :return: The title for the track.
+        """
+        return self._info['TIT2'][0] if 'TIT2' in self._info else None
+
+    @property
+    def year(self) -> int | None:
+        """Return the year for the track.
+
+        :return: The year for the track.
+        """
+        if 'TDRC' in self._info:
+            try:
+                return int(str(self._info['TDRC'][0]))
+            except ValueError:
+                pass
+
+        return None
+
+    @property
+    def disc_number(self) -> int | None:
+        """Return the disc number for the track.
+
+        :return: The disc number for the track.
+        """
+        if 'TPOS' in self._info:
+            try:
+                return int(str(self._info['TPOS'][0]))
+            except ValueError:
+                pass
+
+        return None
+
+    @property
+    def number(self) -> int | None:
+        """Return the number for the track.
+
+        :return: The number for the track.
+        """
+        if 'TRCK' in self._info:
+            try:
+                return int(str(self._info['TRCK'][0]))
+            except ValueError:
+                pass
+
+        return None
+
+    @property
+    def compilation(self) -> bool | None:
+        """Return true if the track belongs to a compilation album.
+
+        :return: true if the track belongs to a compilation album.
+        """
+        if 'TCMP' in self._info:
+            return self._info['TCMP'][0] == '1'
+
+        return None
+
+    @property
+    def album_art(self) -> AlbumArt | None:
+        """Return the album art for the track.
+
+        :return: the album art for the track.
+        """
+        if 'APIC:' in self._info:
+            return AlbumArt(mime_type=self._info['APIC:'].mime, data=self._info['APIC:'].data)
+
+        return None
+
+
+class FlacFileInfo(FileInfo):
+    """Class managing information about FLAC files
+    """
+    @property
+    def type(self) -> enums.FileType:
+        return enums.FileType.FLAC
+
+    @property
+    def artist(self) -> str | None:
+        """Return the artist for the track.
+
+        :return: The artist for the track.
+        """
+        return self._info['artist'][0] if 'artist' in self._info else None
+
+    @property
+    def album_artist(self) -> str | None:
+        """Return the album artist for the track.
+
+        :return: The album artist for the track.
+        """
+        return self._info['albumartist'][0] if 'albumartist' in self._info else None
+
+    @property
+    def title(self) -> str | None:
+        """Return the title for the track.
+
+        :return: The title for the track.
+        """
+        return self._info['title'][0] if 'title' in self._info else None
+
+    @property
+    def album(self) -> str | None:
+        """Return the album for the track.
+
+        :return: The album for the track.
+        """
+        return self._info['album'][0] if 'album' in self._info else None
+
+    @property
+    def year(self) -> int | None:
+        """Return the year for the track.
+
+        :return: The year for the track.
+        """
+        if 'date' in self._info:
+            try:
+                return int(str(self._info['date'][0]))
+            except ValueError:
+                pass
+
+        return None
+
+    @property
+    def disc_number(self) -> int | None:
+        """Return the disc number for the track.
+
+        :return: The disc number for the track.
+        """
+        if 'discnumber' in self._info:
+            try:
+                return int(str(self._info['discnumber'][0]))
+            except ValueError:
+                pass
+
+        return None
+
+    @property
+    def number(self) -> int | None:
+        """Return the number for the track.
+
+        :return: The number for the track.
+        """
+        if 'tracknumber' in self._info:
+            try:
+                return int(str(self._info['tracknumber'][0]))
+            except ValueError:
+                pass
+
+        return None
+
+    @property
+    def compilation(self) -> bool | None:
+        """Return true if the track belongs to a compilation album.
+
+        :return: true if the track belongs to a compilation album.
+        """
+        if 'compilation' in self._info:
+            return self._info['compilation'][0] == '1'
+
+        return None
+
+    @property
+    def album_art(self) -> AlbumArt | None:
+        """Return the album art for the track.
+
+        :return: the album art for the track.
+        """
+        if hasattr(self._info, 'pictures') and isinstance(self._info.pictures, list) and len(self._info.pictures) > 0:
+            return AlbumArt(mime_type=self._info.pictures[0].mime, data=self._info.pictures[0].data)
+
+        return None
