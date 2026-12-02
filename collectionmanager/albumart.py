@@ -19,15 +19,15 @@ def fetch_album_art(input_dir: str, service, force: bool = False):
     """
     for track_info in services.directoryscanner.DirectoryScanner(input_dir):
         if not track_info:
-            logging.warning("Track information is not available for file %s", file_path)
+            logging.warning("Track information is not available for file %s", track_info.path)
             return
         if track_info.album_artist is None or track_info.album is None:
-            logging.warning("Album artist or file is missing for file %s, cannot fetch album art", file_path)
+            logging.warning("Album artist or file is missing for file %s, cannot fetch album art", track_info.path)
             continue
         if not track_info.album_art or force:
             album_art = service.album_art(track_info.album_artist, track_info.album)
             if not album_art:
-                logging.warning("Album art not found for file %s", file_path)
+                logging.warning("Album art not found for file %s", track_info.path)
                 continue
         # TODO:
 
