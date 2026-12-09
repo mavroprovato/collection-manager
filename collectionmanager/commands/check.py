@@ -15,6 +15,9 @@ UNSAFE_CHARACTERS = re.compile(r'[<>:"/\\|?*]')
 # The character to replace for unsafe charters
 UNSAFE_CHARACTERS_REPLACE = '_'
 
+# Brackets to remove before checking capitalisation
+BRACKETS = str.maketrans('', '', '()[]')
+
 # The album artist for compilations
 VARIOUS_ARTISTS = 'Various Artists'
 
@@ -39,14 +42,14 @@ COMPILATION_FILE_NAME_PATTERN = re.compile(
 
 
 def check_capitalisation(name: str | None) -> bool:
-    """Check if the first letter of every word is a capital letter.
+    """Check if the first letter of every word is a capital letter. Brackets are ignored, so '(live)' is flagged.
 
     :param name: The name to check.
     :return: true if every first letter is a capital letter, false otherwise.
     """
     if name:
-        for part in re.compile(r'\s').split(name):
-            if part and part[0].isalpha() and not part[0].isupper():
+        for part in name.translate(BRACKETS).split():
+            if part[0].isalpha() and not part[0].isupper():
                 return False
 
     return True
