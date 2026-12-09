@@ -152,7 +152,7 @@ class Mp3FileInfo(FileInfo):
 
         :return: The album for the track.
         """
-        raise self._info['TALB'][0] if 'TALB' in self._info else None
+        return self._info['TALB'][0] if 'TALB' in self._info else None
 
     @property
     def title(self) -> str | None:
