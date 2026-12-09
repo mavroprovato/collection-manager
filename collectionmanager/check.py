@@ -4,7 +4,7 @@ import pathlib
 import re
 import sys
 
-from collectionmanager import services
+from collectionmanager import enums, services
 
 # Logger for this module
 logger = logging.getLogger(__name__)
@@ -18,17 +18,24 @@ UNSAFE_CHARACTERS_REPLACE = '_'
 # The album artist for compilations
 VARIOUS_ARTISTS = 'Various Artists'
 
-# The file name pattern
-FILE_NAME_PATTERN = re.compile(
-    r'(?P<artist>[^/]+)/'
-    r'\[(?P<year>[0-9]{4})] (?P<album>[^/]+)/'
-    r'(?P<disk_number>[0-9]?)-?(?P<track_number>[0-9]{2})\. (?P<title>.+).(?P<type>mp3|flac)')
+# The supported file extensions, as a regular expression alternation
+FILE_TYPES = '|'.join(re.escape(file_type.value) for file_type in enums.FileType)
 
-# The file name pattern
+# The file name pattern. It is anchored to the end of the path, so only the artist directory, the album directory
+# and the file name are matched
+FILE_NAME_PATTERN = re.compile(
+    r'(?:^|/)(?P<artist>[^/]+)/'
+    r'\[(?P<year>[0-9]{4})] (?P<album>[^/]+)/'
+    r'(?P<disk_number>[0-9]?)-?(?P<track_number>[0-9]{2})\. (?P<title>[^/]+)\.'
+    r'(?P<type>' + FILE_TYPES + r')$')
+
+# The compilation file name pattern. It is anchored to the end of the path, so only the album artist directory, the
+# album directory and the file name are matched
 COMPILATION_FILE_NAME_PATTERN = re.compile(
-    r'(?P<album_artist>[^/]+)/'
+    r'(?:^|/)(?P<album_artist>[^/]+)/'
     r'\[(?P<year>[0-9]{4})] (?P<album>[^/]+?)/'
-    r'(?P<disk_number>[0-9]?)-?(?P<track_number>[0-9]{2})\. (?P<artist>.+?) - (?P<title>.+).(?P<type>mp3|flac)')
+    r'(?P<disk_number>[0-9]?)-?(?P<track_number>[0-9]{2})\. (?P<artist>[^/]+?) - (?P<title>[^/]+)\.'
+    r'(?P<type>' + FILE_TYPES + r')$')
 
 
 def check_capitalisation(name: str | None) -> bool:
@@ -114,9 +121,9 @@ def check_file(scan_dir: pathlib.Path, info: services.fileinfo.FileInfo | None):
         logger.warning("Album art is missing for file '%s", info.path)
 
     # Check naming conventions
-    relative_file_name = str(info.path.relative_to(scan_dir))
-    match = COMPILATION_FILE_NAME_PATTERN.match(relative_file_name) if info.compilation \
-        else FILE_NAME_PATTERN.match(relative_file_name)
+    file_name = info.path.as_posix()
+    match = COMPILATION_FILE_NAME_PATTERN.search(file_name) if info.compilation \
+        else FILE_NAME_PATTERN.search(file_name)
     if match:
         # Check track year
         if info.year and int(match.group('year')) != info.year:
