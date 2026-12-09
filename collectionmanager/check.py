@@ -15,6 +15,9 @@ UNSAFE_CHARACTERS = re.compile(r'[<>:"/\\|?*]')
 # The character to replace for unsafe charters
 UNSAFE_CHARACTERS_REPLACE = '_'
 
+# The album artist for compilations
+VARIOUS_ARTISTS = 'Various Artists'
+
 # The file name pattern
 FILE_NAME_PATTERN = re.compile(
     r'(?P<artist>[^/]+)/'
@@ -142,10 +145,14 @@ def check_file(scan_dir: pathlib.Path, info: services.fileinfo.FileInfo | None):
                            info.path, replace_unsafe_chars(info.title), match.group('title'))
 
         if info.compilation:
-            # Check track album artist
-            if info.album_artist and match.group('album_artist') != replace_unsafe_chars(info.album_artist):
-                logger.warning("File name artist does not match file info for file '%s', should be '%s', is '%s'",
-                               info.path, replace_unsafe_chars(info.album_artist), match.group('album_artist'))
+            # Compilations must be tagged with "Various Artists" as album artist
+            if info.album_artist and info.album_artist != VARIOUS_ARTISTS:
+                logger.warning("Album artist info for compilation should be '%s' for file '%s', is '%s'",
+                               VARIOUS_ARTISTS, info.path, info.album_artist)
+            # Compilations must be stored under the "Various Artists" directory
+            if match.group('album_artist') != VARIOUS_ARTISTS:
+                logger.warning("Compilation file '%s' should be under '%s' directory, is under '%s'",
+                               info.path, VARIOUS_ARTISTS, match.group('album_artist'))
     else:
         logger.warning("File name '%s' does not match naming conventions", info.path)
 
