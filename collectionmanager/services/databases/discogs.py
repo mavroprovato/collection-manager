@@ -18,13 +18,6 @@ class DiscogsService(base.BaseService):
     API_ROOT = 'https://api.discogs.com'
     USER_AGENT = 'collection-manager/0.0.1 +https://github.com/mavroprovato/collection-manager'
 
-    def __init__(self, secret: str):
-        """Create the discogs service.
-
-        :param secret: The secret for the service.
-        """
-        super().__init__(secret=secret)
-
     def album_art(self, artist: str, album: str) -> services.fileinfo.AlbumArt | None:
         """Fetch the album art.
 

@@ -43,11 +43,11 @@ class BaseService:
         raise NotImplementedError
 
     def _make_request(self, url: str, params: dict | None = None) -> requests.Response:
-        """Make a request to the Discogs API.
+        """Make a request to the service.
 
         :param url: The URL of the request.
         :param params: The request parameters.
-        :return: The response from the Discogs API.
+        :return: The response from the service.
         """
         raise NotImplementedError
 
