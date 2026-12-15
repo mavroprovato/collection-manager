@@ -42,9 +42,10 @@ def main():
 
     # Parse arguments
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["fetch"], help="The action to perform")
+    parser.add_argument("action", choices=['fetch'], help="The action to perform")
     parser.add_argument("directory", help="The directory to scan for files")
-    parser.add_argument("service", help="The service from which to fetch album information.")
+    parser.add_argument("service", choices=['discogs', 'lastfm', 'musicbrainz'],
+                        help="The service from which to fetch album information.")
     parser.add_argument("--secret", help="The secret key for the service.")
     parser.add_argument("--force", action='store_true', help="Force the action")
     args = parser.parse_args()
