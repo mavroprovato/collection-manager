@@ -44,16 +44,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["fetch"], help="The action to perform")
     parser.add_argument("directory", help="The directory to scan for files")
+    parser.add_argument("service", help="The service from which to fetch album information.")
+    parser.add_argument("--secret", help="The secret key for the service.")
     parser.add_argument("--force", action='store_true', help="Force the action")
-    parser.add_argument("--api-key", help="The API key for the service")
     args = parser.parse_args()
-
-    service = services.databases.DiscogsService(args.api_key)
 
     if not os.path.isdir(args.directory):
         logging.error("%s is not a directory", args.directory)
         return
 
+    service = services.databases.get_service(service=args.service, secret=args.secret)
     if args.action == 'fetch':
         fetch_album_art(args.directory, service, args.force)
 
