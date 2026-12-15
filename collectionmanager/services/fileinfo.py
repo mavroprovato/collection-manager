@@ -10,7 +10,7 @@ import mutagen.flac
 from collectionmanager import enums
 
 
-def load(path: pathlib.Path | str) -> FileInfo | None:
+def load(path: pathlib.Path | str) -> FileInfo:
     """Loads the file info.
 
     :param path: Path of the file to load.
@@ -23,8 +23,8 @@ def load(path: pathlib.Path | str) -> FileInfo | None:
         return Mp3FileInfo(path, info)
     elif isinstance(info, mutagen.flac.FLAC):
         return FlacFileInfo(path, info)
-    elif info is not None:
-        raise ValueError("Could not parse file info")
+    else:
+        return FileInfo(path, info)
 
 
 @dataclasses.dataclass
@@ -47,6 +47,8 @@ class FileInfo:
     @property
     def type(self) -> enums.FileType:
         """Return the file type
+
+        :return: The file type.
         """
         raise NotImplementedError
 
@@ -128,6 +130,10 @@ class Mp3FileInfo(FileInfo):
     """
     @property
     def type(self) -> enums.FileType:
+        """Return the file type
+
+        :return: The file type.
+        """
         return enums.FileType.MP3
 
     @property
@@ -232,6 +238,10 @@ class FlacFileInfo(FileInfo):
     """
     @property
     def type(self) -> enums.FileType:
+        """Return the file type
+
+        :return: The file type.
+        """
         return enums.FileType.FLAC
 
     @property

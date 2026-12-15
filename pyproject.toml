@@ -11,5 +11,6 @@ dependencies = [
     "pyqt5~=5.15.11",
     "mutagen~=1.47.0",
     "sqlalchemy~=2.0.34",
-    "pillow~=12.1.0"
+    "pillow~=12.1.0",
+    "requests-ratelimiter>=0.10.0",
 ]

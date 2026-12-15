@@ -40,7 +40,7 @@ class MusicbrainzService(BaseService):
                 response.raise_for_status()
                 for image in response.json()['images']:
                     if image['approved'] and image['front']:
-                        return self.fetch_image_from_url(image['thumbnails']['large'])
+                        return self.fetch_image(image['thumbnails']['large'])
             except requests.HTTPError as e:
                 if e.response.status_code == 404:
                     continue

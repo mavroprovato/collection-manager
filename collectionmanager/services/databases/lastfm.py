@@ -3,6 +3,7 @@
 import logging
 
 from . import base
+from collectionmanager import services
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +22,7 @@ class LastFmService(base.BaseService):
         super().__init__()
         self._api_key = api_key
 
-    def album_art(self, artist: str, album: str) -> bytes | None:
+    def album_art(self, artist: str, album: str) -> services:
         #TODO implement
         return None
 

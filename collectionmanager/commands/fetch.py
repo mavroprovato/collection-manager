@@ -1,4 +1,4 @@
-"""Module to manage album art.
+"""Command to fetch track information from services.
 """
 import argparse
 import logging
@@ -20,16 +20,18 @@ def fetch_album_art(input_dir: str, service, force: bool = False):
     for track_info in services.directoryscanner.DirectoryScanner(input_dir):
         if not track_info:
             logging.warning("Track information is not available for file %s", track_info.path)
-            return
+            continue
         if track_info.album_artist is None or track_info.album is None:
             logging.warning("Album artist or file is missing for file %s, cannot fetch album art", track_info.path)
             continue
         if not track_info.album_art or force:
+            logging.info("Fetching album art for file %s", track_info.path)
             album_art = service.album_art(track_info.album_artist, track_info.album)
             if not album_art:
                 logging.warning("Album art not found for file %s", track_info.path)
                 continue
-        # TODO:
+            # TODO: save to the file
+            logging.info("Album art: %s", album_art)
 
 
 def main():
@@ -44,10 +46,9 @@ def main():
     parser.add_argument("directory", help="The directory to scan for files")
     parser.add_argument("--force", action='store_true', help="Force the action")
     parser.add_argument("--api-key", help="The API key for the service")
-    parser.add_argument("--output", help="The output directory")
     args = parser.parse_args()
 
-    service = services.databases.LastFmService(args.api_key)
+    service = services.databases.DiscogsService(args.api_key)
 
     if not os.path.isdir(args.directory):
         logging.error("%s is not a directory", args.directory)

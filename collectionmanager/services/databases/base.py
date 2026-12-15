@@ -1,9 +1,11 @@
-import io
+"""The base class for services that fetch information.
+"""
+import functools
 import logging
 
-from PIL import Image, UnidentifiedImageError
 import requests
-from requests import HTTPError
+
+from collectionmanager import services
 
 logger = logging.getLogger(__name__)
 
@@ -11,7 +13,13 @@ logger = logging.getLogger(__name__)
 class BaseService:
     """Abstract base class for services
     """
-    def album_art(self, artist: str, album: str) -> bytes | None:
+    def __init__(self, secret: str) -> None:
+        """Initialize the service.
+        """
+        self.secret = secret
+        self.session = self._create_session()
+
+    def album_art(self, artist: str, album: str) -> services.fileinfo.AlbumArt | None:
         """Get the album art for a release.
 
         :param artist: The artist name.
@@ -27,34 +35,32 @@ class BaseService:
         :return: The genre.
         """
 
-    @staticmethod
-    def fetch_image_from_url(url: str, headers: dict | None = None) -> bytes | None:
+    def _create_session(self) -> requests.Session:
+        """Create the requests session for the discogs service.
+
+        :return: The requests session.
+        """
+        raise NotImplementedError
+
+    def _make_request(self, url: str, params: dict | None = None) -> requests.Response:
+        """Make a request to the Discogs API.
+
+        :param url: The URL of the request.
+        :param params: The request parameters.
+        :return: The response from the Discogs API.
+        """
+        raise NotImplementedError
+
+    @functools.cache
+    def fetch_image(self, url: str) -> services.fileinfo.AlbumArt:
         """Fetch an image from a URL. The image is transformed to JPEG if needed.
 
         :param url: The image URL.
-        :param headers: The headers for the request.
         :return: The image.
         """
         # Get the image content from the URL
-        if headers is None:
-            headers = {}
-        response = requests.get(url, headers=headers)
-        response.raise_for_status()
+        response = self._make_request(url)
+        data = response.content
+        mime_type = response.headers['Content-Type']
 
-        content = response.content
-        content_type = response.headers['Content-Type']
-        # Transform the image to JPEG if needed
-        if content_type != 'image/jpeg':
-            try:
-                logger.info("Transforming image to JPEG")
-                image = Image.open(io.BytesIO(content))
-                image = image.convert('RGB')
-                output = io.BytesIO()
-                image.save(output, format='JPEG')
-
-                content = output.getvalue()
-            except UnidentifiedImageError:
-                logger.error("Could not decode file fetched from %s", url)
-                return None
-
-        return content
+        return services.fileinfo.AlbumArt(mime_type=mime_type, data=data)

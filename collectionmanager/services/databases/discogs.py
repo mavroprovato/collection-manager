@@ -1,12 +1,13 @@
 """Integration with discogs
 """
-import collections
 import functools
 import logging
 
 import requests
+import requests_ratelimiter
 
 from . import base
+from collectionmanager import services
 
 logger = logging.getLogger(__name__)
 
@@ -17,27 +18,23 @@ class DiscogsService(base.BaseService):
     API_ROOT = 'https://api.discogs.com'
     USER_AGENT = 'collection-manager/0.0.1 +https://github.com/mavroprovato/collection-manager'
 
-    def __init__(self, token: str):
+    def __init__(self, secret: str):
         """Create the discogs service.
 
-        :param token: The token for the service.
+        :param secret: The secret for the service.
         """
-        super().__init__()
-        self.token = token
+        super().__init__(secret=secret)
 
-    def album_art(self, artist: str, album: str) -> bytes | None:
+    def album_art(self, artist: str, album: str) -> services.fileinfo.AlbumArt | None:
         """Fetch the album art.
 
         :param artist: The artist name.
         :param album: The album name.
         :return: The album art if found.
         """
-        info = self._album_info(artist, album)
-        for image in info['images']:
-            if image['type'] == 'primary':
-                return self.fetch_image_from_url(image['resource_url'], headers={'User-Agent': self.USER_AGENT})
+        info = self._album_info(artist=artist, album=album)
 
-        return None
+        return self.fetch_image(info['cover_image']) if 'cover_image' in info else None
 
     def genres(self, artist: str, album: str) -> list[str]:
         """Fetch the album genres.
@@ -46,9 +43,16 @@ class DiscogsService(base.BaseService):
         :param album: The album name.
         :return: The album art if found.
         """
-        info = self._album_info(artist, album)
+        info = self._album_info(artist=artist, album=album)
 
-        return info['styles']
+        return info['style'] if 'style' in info else []
+
+    def _create_session(self) -> requests.Session:
+        """Create the requests session for the Discogs API.
+
+        :return: The requests session.
+        """
+        return requests_ratelimiter.LimiterSession(per_second=1, per_minute=60)
 
     @functools.cache
     def _album_info(self, artist: str, album: str) -> dict:
@@ -58,33 +62,32 @@ class DiscogsService(base.BaseService):
         :param album: The album name.
         :return: The album info if found.
         """
-        # Get the release info
-        # TODO: fetch all releases with pagination. Probably does not effect the results that much
-        logger.info('Fetching album info from discogs API')
-        data = self._make_request(
-            "/database/search", params={"artist": artist.replace(',', ' '), "album": album.replace(',', ' ')}
+        # Get the master release info
+        logger.info("Fetching album info from discogs API")
+        response = self._make_request(
+            f"{self.API_ROOT}/database/search",
+            params={'type': 'master', 'per_page': 1, 'artist': artist, 'album': album}
         )
-
-        # Get the master release
-        master_ids = collections.Counter([result['master_id'] for result in data['results']])
-        if not master_ids:
+        logger.info("Album info fetched. Rate limit: %s, used %s, remaining %s",
+                    response.headers['X-Discogs-Ratelimit'], response.headers['X-Discogs-Ratelimit-Used'],
+                    response.headers['X-Discogs-Ratelimit-Remaining'])
+        data = response.json()
+        if not 'results' in data or not data['results']:
             return {}
-        master_id = master_ids.most_common()[0][0]
 
-        # Get the master release information
-        return self._make_request(f"/masters/{master_id}")
+        return data['results'][0]
 
-    def _make_request(self, path: str, params: dict | None = None) -> dict:
+    def _make_request(self, url: str, params: dict | None = None) -> requests.Response:
         """Make a request to the Discogs API.
 
+        :param url: The URL of the request.
         :param params: The request parameters.
         :return: The response from the Discogs API.
         """
         if params is None:
             params = {}
-        params['token'] = self.token
-
-        response = requests.get(f"{self.API_ROOT}/{path}", params=params, headers={'User-Agent': self.USER_AGENT})
+        params['token'] = self.secret
+        response = self.session.get(url, params=params, headers={'User-Agent': self.USER_AGENT})
         response.raise_for_status()
 
-        return response.json()
+        return response

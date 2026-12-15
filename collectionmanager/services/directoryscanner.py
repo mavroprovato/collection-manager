@@ -21,14 +21,14 @@ class DirectoryScanner:
         if not self.directory.is_dir():
             raise NotADirectoryError(f"Directory {directory} is not a directory.")
 
-    def __iter__(self) -> Iterator[services.fileinfo.FileInfo | None]:
+    def __iter__(self) -> Iterator[services.fileinfo.FileInfo]:
         """Iterate over the supported files in the scanned directory.
 
         :return: An iterator over the file paths.
         """
         yield from self._file_iterator()
 
-    def _file_iterator(self) -> Generator[services.fileinfo.FileInfo | None]:
+    def _file_iterator(self) -> Generator[services.fileinfo.FileInfo]:
         """Return an iterator over the scanned directory files.
         """
         return (
