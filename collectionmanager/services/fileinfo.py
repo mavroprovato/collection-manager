@@ -190,7 +190,7 @@ class Mp3FileInfo(FileInfo):
         """
         if 'TPOS' in self._info:
             try:
-                return int(str(self._info['TPOS'][0]))
+                return int(str(self._info['TPOS'][0]).split('/')[0])
             except ValueError:
                 pass
 
@@ -204,7 +204,7 @@ class Mp3FileInfo(FileInfo):
         """
         if 'TRCK' in self._info:
             try:
-                return int(str(self._info['TRCK'][0]))
+                return int(str(self._info['TRCK'][0]).split('/')[0])
             except ValueError:
                 pass
 
@@ -298,7 +298,7 @@ class FlacFileInfo(FileInfo):
         """
         if 'discnumber' in self._info:
             try:
-                return int(str(self._info['discnumber'][0]))
+                return int(str(self._info['discnumber'][0]).split('/')[0])
             except ValueError:
                 pass
 
@@ -312,7 +312,7 @@ class FlacFileInfo(FileInfo):
         """
         if 'tracknumber' in self._info:
             try:
-                return int(str(self._info['tracknumber'][0]))
+                return int(str(self._info['tracknumber'][0]).split('/')[0])
             except ValueError:
                 pass
 
